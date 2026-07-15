@@ -368,6 +368,11 @@ public:
 		//Sub-specific parameters
 		k_param_surface_depth = 256,
 
+		// Tank-drive ROV RC6 arm-switch thresholds and drive-priority buffer
+		k_param_tank_arm_high = 257,
+		k_param_tank_arm_low = 258,
+		k_param_tank_drive_buffer = 259,
+
 		// Joystick button mapping parameters
 		k_param_jbtn_0 = 261,
 		k_param_jbtn_1,
@@ -546,6 +551,11 @@ public:
     AP_Float                autotune_min_d;
 
     AP_Float				surface_depth;
+
+    // Tank-drive ROV RC6 arm switch thresholds and drive-priority buffer
+    AP_Int16                tank_arm_high;
+    AP_Int16                tank_arm_low;
+    AP_Int16                tank_drive_buffer;
 
     // Note: keep initializers here in the same order as they are declared
     // above.

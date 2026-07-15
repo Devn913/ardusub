@@ -5,12 +5,19 @@
 // If you used to define your CONFIG_APM_HARDWARE setting here, it is no longer
 // valid! You should switch to using a HAL_BOARD flag in your local config.mk.
 
-//#define FRAME_CONFIG VECTORED_FRAME
+// NOTE: guarded with #ifndef so waf's per-frame command-line -DFRAME_CONFIG=...
+// (see ArduSub/wscript) is never clobbered when building the other frame
+// targets in the same tree; this default only takes effect for the legacy
+// `make` build, which has no such command-line override.
+#ifndef FRAME_CONFIG
+# define FRAME_CONFIG TANKROV_FRAME
+#endif
 /*  options:
  *  BLUEROV_FRAME
  *  VECTORED_FRAME
  *  VECTORED6DOF_FRAME
  *  SIMPLEROV_FRAME
+ *  TANKROV_FRAME
  */
 
 // uncomment the lines below to disable features (flash sizes listed are for APM2 boards and will underestimate savings on Pixhawk and other boards)

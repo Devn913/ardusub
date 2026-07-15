@@ -14,6 +14,13 @@ void Sub::default_dead_zones()
     channel_yaw->set_default_dead_zone(40);
     channel_forward->set_default_dead_zone(30);
     channel_lateral->set_default_dead_zone(30);
+#if FRAME_CONFIG == TANKROV_FRAME
+    // tank-drive/turn/vertical alias pitch/roll/throttle's RC_Channel objects
+    // (see init_rc_in()); override their deadzone default for tank-drive use.
+    channel_tank_drive->set_default_dead_zone(50);
+    channel_tank_turn->set_default_dead_zone(50);
+    channel_vertical->set_default_dead_zone(50);
+#endif
 }
 
 void Sub::init_rc_in()
@@ -24,6 +31,20 @@ void Sub::init_rc_in()
     channel_yaw      = RC_Channel::rc_channel(3);
     channel_forward  = RC_Channel::rc_channel(5);
     channel_lateral  = RC_Channel::rc_channel(6);
+
+#if FRAME_CONFIG == TANKROV_FRAME
+    // Tank-drive ROV: RC1=drive, RC2=turn, RC3=vertical, RC6=arm switch.
+    // drive/turn/vertical alias the pitch/roll/throttle RC_Channel objects
+    // (same physical channels) so existing calibration, deadzone, and
+    // throttle-failsafe/set_throttle_zero_flag plumbing keeps working.
+    // channel_arm aliases channel_forward's object (CH6) -- channel_forward
+    // is initialized below but manual_run() never reads it for this frame,
+    // so CH6 is dedicated to arming with no dual-use conflict.
+    channel_tank_drive = channel_pitch;
+    channel_tank_turn  = channel_roll;
+    channel_vertical   = channel_throttle;
+    channel_arm        = channel_forward;
+#endif
 
     // set rc channel ranges
     channel_roll->set_angle(ROLL_PITCH_INPUT_MAX);

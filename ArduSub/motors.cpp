@@ -13,6 +13,13 @@ static uint32_t auto_disarm_begin;
 // called at 10hz
 void Sub::arm_motors_check()
 {
+#if FRAME_CONFIG == TANKROV_FRAME
+    // Tank ROV arms/disarms exclusively via the RC6 switch state machine
+    // (see Sub::tank_arm_check()); legacy full-deflection yaw-stick arming
+    // is disabled for this frame -- CH4/channel_yaw is unused here (turn is
+    // RC2 via channel_tank_turn), so there is nothing for it to arm from.
+    return;
+#else
 	static int16_t arming_counter;
 
     // ensure throttle is down
@@ -67,7 +74,86 @@ void Sub::arm_motors_check()
     }else{
         arming_counter = 0;
     }
+#endif
 }
+
+#if FRAME_CONFIG == TANKROV_FRAME
+#define TANK_ARM_DEBOUNCE_TICKS 3   // called at 10hz -> ~300ms
+
+// tank_rc_valid - true if RC6 arm-switch PWM can be trusted this tick
+bool Sub::tank_rc_valid()
+{
+    if (failsafe.radio) {
+        return false;
+    }
+    int16_t pwm = channel_arm->get_radio_in();
+    return (pwm >= 900 && pwm <= 2100);
+}
+
+// tank_arm_check - RC6 arm-switch state machine for TANKROV_FRAME.
+// RC6 must be seen low (<= TNK_ARM_LO) after boot before it can ever arm
+// (TANK_ARM_WAIT_SAFE_LOW). From READY, RC6 high (>= TNK_ARM_HI) held for
+// TANK_ARM_DEBOUNCE_TICKS arms only if RC1/2/3 are all neutral and
+// init_arm_motors()'s pre-arm checks pass; otherwise it stays READY and
+// retries every debounce window while the switch is held high. From ARMED,
+// RC6 low disarms on the very next tick (safety-critical, no debounce). A
+// radio failsafe disarm forces the state back to WAIT_SAFE_LOW (see
+// Sub::should_disarm_on_failsafe() in events.cpp) so signal recovery never
+// auto re-arms.
+// called at 10hz
+void Sub::tank_arm_check()
+{
+    if (!tank_rc_valid()) {
+        tank_arm_debounce_count = 0;
+        return;
+    }
+
+    int16_t pwm = channel_arm->get_radio_in();
+
+    switch (tank_arm_switch_state) {
+    case TANK_ARM_WAIT_SAFE_LOW:
+        if (pwm <= g.tank_arm_low) {
+            if (++tank_arm_debounce_count >= TANK_ARM_DEBOUNCE_TICKS) {
+                tank_arm_debounce_count = 0;
+                tank_arm_switch_state = TANK_ARM_READY;
+            }
+        } else {
+            tank_arm_debounce_count = 0;
+        }
+        break;
+
+    case TANK_ARM_READY:
+        if (pwm >= g.tank_arm_high) {
+            if (++tank_arm_debounce_count >= TANK_ARM_DEBOUNCE_TICKS) {
+                tank_arm_debounce_count = 0;
+                bool neutral = is_zero(channel_tank_drive->norm_input_dz()) &&
+                               is_zero(channel_tank_turn->norm_input_dz()) &&
+                               is_zero(channel_vertical->norm_input_dz());
+                if (!neutral) {
+                    gcs_send_text(MAV_SEVERITY_WARNING, "TankArm: rejected, RC1/2/3 not neutral");
+                } else if (init_arm_motors(false)) {
+                    tank_arm_switch_state = TANK_ARM_ARMED;
+                    gcs_send_text(MAV_SEVERITY_INFO, "TankArm: armed");
+                } else {
+                    gcs_send_text(MAV_SEVERITY_WARNING, "TankArm: rejected by pre-arm checks");
+                }
+            }
+        } else {
+            tank_arm_debounce_count = 0;
+        }
+        break;
+
+    case TANK_ARM_ARMED:
+        tank_arm_debounce_count = 0;
+        if (pwm <= g.tank_arm_low) {
+            init_disarm_motors();
+            gcs_send_text(MAV_SEVERITY_INFO, "TankArm: disarmed");
+            tank_arm_switch_state = TANK_ARM_READY;
+        }
+        break;
+    }
+}
+#endif // FRAME_CONFIG == TANKROV_FRAME
 
 // auto_disarm_check - disarms the copter if it has been sitting on the ground in manual mode with throttle low for at least 15 seconds
 void Sub::auto_disarm_check()

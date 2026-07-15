@@ -32,7 +32,7 @@ def build(bld):
     )
 
     frames = (
-        'bluerov','vectored','vectored6DOF','simplerov'
+        'bluerov','vectored','vectored6DOF','simplerov','tankrov'
     )
 
     for frame in frames:

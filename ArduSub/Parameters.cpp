@@ -37,6 +37,28 @@ const AP_Param::Info Sub::var_info[] = {
     // @User: Standard
 	GSCALAR(surface_depth, "SURFACE_DEPTH", SURFACE_DEPTH_DEFAULT),
 
+	// @Param: TNK_ARM_HI
+	// @DisplayName: Tank ROV RC6 arm-switch high threshold
+	// @Description: RC6 PWM at or above this value is treated as an arm request (TANKROV_FRAME only)
+	// @Range: 1500 2100
+	// @User: Standard
+	GSCALAR(tank_arm_high, "TNK_ARM_HI", 1700),
+
+	// @Param: TNK_ARM_LO
+	// @DisplayName: Tank ROV RC6 arm-switch low threshold
+	// @Description: RC6 PWM at or below this value is treated as a disarm request / safe-low (TANKROV_FRAME only)
+	// @Range: 900 1500
+	// @User: Standard
+	GSCALAR(tank_arm_low, "TNK_ARM_LO", 1300),
+
+	// @Param: TNK_DRV_BUF
+	// @DisplayName: Tank ROV drive-priority buffer
+	// @Description: Microseconds added to the RC1 deadzone before turn (RC2) is forced to zero for drive-priority mixing (TANKROV_FRAME only)
+	// @Range: 0 200
+	// @Units: pwm
+	// @User: Standard
+	GSCALAR(tank_drive_buffer, "TNK_DRV_BUF", 20),
+
     // @Param: SYSID_SW_MREV
     // @DisplayName: Eeprom format version number
     // @Description: This value is incremented when changes are made to the eeprom format

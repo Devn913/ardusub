@@ -8,6 +8,14 @@
  */
 void Sub::failsafe_radio_on_event()
 {
+#if FRAME_CONFIG == TANKROV_FRAME
+    // Radio failsafe always forces a fresh RC6 low->high sequence before the
+    // tank ROV can (re)arm -- never auto re-arm on signal recovery, whether
+    // or not the vehicle was armed when the link dropped.
+    tank_arm_switch_state = TANK_ARM_WAIT_SAFE_LOW;
+    tank_arm_debounce_count = 0;
+#endif
+
     // if motors are not armed there is nothing to do
     if( !motors.armed() ) {
         return;
@@ -200,6 +208,13 @@ bool Sub::should_disarm_on_failsafe() {
             // if throttle is zero OR vehicle is landed disarm motors
             return ap.throttle_zero || ap.land_complete;
             break;
+#if FRAME_CONFIG == TANKROV_FRAME
+        case MANUAL:
+            // Tank ROV: always disarm immediately on radio failsafe (owner
+            // decision) -- no RTL/land fallback is meaningful for this frame.
+            return true;
+            break;
+#endif
         case AUTO:
             // if mission has not started AND vehicle is landed, disarm motors
             return !ap.auto_armed && ap.land_complete;

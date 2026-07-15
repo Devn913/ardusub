@@ -160,6 +160,26 @@ public:
     RC_Channel *channel_forward;
     RC_Channel *channel_lateral;
 
+#if FRAME_CONFIG == TANKROV_FRAME
+    // tank-drive ROV input channels: RC1=drive, RC2=turn, RC3=vertical, RC6=arm switch
+    RC_Channel *channel_tank_drive;
+    RC_Channel *channel_tank_turn;
+    RC_Channel *channel_vertical;
+    RC_Channel *channel_arm;
+
+    // RC6 arm-switch state machine (see Sub::tank_arm_check())
+    enum tank_arm_state {
+        TANK_ARM_WAIT_SAFE_LOW,
+        TANK_ARM_READY,
+        TANK_ARM_ARMED
+    };
+    tank_arm_state tank_arm_switch_state = TANK_ARM_WAIT_SAFE_LOW;
+    uint8_t tank_arm_debounce_count;
+
+    void tank_arm_check();
+    bool tank_rc_valid();
+#endif
+
     // Dataflash
     DataFlash_Class DataFlash;
 
@@ -330,6 +350,8 @@ public:
  #define MOTOR_CLASS AP_MotorsVectored6DOF
 #elif FRAME_CONFIG == SIMPLEROV_FRAME
  #define MOTOR_CLASS AP_MotorsSimpleROV
+#elif FRAME_CONFIG == TANKROV_FRAME
+ #define MOTOR_CLASS AP_MotorsTankROV
 
 #else
  #error Unrecognised frame type
